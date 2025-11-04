@@ -16,8 +16,37 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include 
+from rest_framework.routers import DefaultRouter
+# Token için
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
+
+# Kendi ViewSet'lerimiz
+from common_api.views import (
+    VehicleTypeViewSet, AirportViewSet, LanguageViewSet, AirlineViewSet
+)
+from flight_api.views import FlightViewSet
+from crew_api.views import PilotViewSet
+
+# 1. Ana router
+router = DefaultRouter()
+
+# 2. Ortak API'ler
+router.register(r'vehicle-types', VehicleTypeViewSet)
+router.register(r'airports', AirportViewSet)
+router.register(r'languages', LanguageViewSet)
+router.register(r'airlines', AirlineViewSet)
+
+# 3. Flight API'leri
+router.register(r'flights', FlightViewSet)
+router.register(r'pilots', PilotViewSet)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path('api/v1/', include(router.urls)),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
