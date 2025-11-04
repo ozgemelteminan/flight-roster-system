@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "common_api.apps.CommonApiConfig",
     "flight_api.apps.FlightApiConfig",
     "crew_api.apps.CrewApiConfig",
+    "roster_manager.apps.RosterManagerConfig",
 ]
 
 MIDDLEWARE = [
