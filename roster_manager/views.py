@@ -162,7 +162,7 @@ class RosterViewSet(viewsets.ModelViewSet):
         # (Mock) Koltuk haritasını doldur
         for person in passengers:
              seat_map_data.append({
-                 "seat_number": person['assigned_seat'],
+                 "seat_number": person['seat_number'],
                  "person_type": "Passenger",
                  "person_id": person['id'],
                  "name": person['name']
@@ -179,25 +179,44 @@ class RosterViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
     
     def _get_roster_data(self, pk=None):
-        # ... (roster, flight, pilots verilerini çekme)
+        """
+        Bir Roster'ı ve ilişkili tüm verileri (Pilot, Kabin, Yolcu)
+        çeken yardımcı bir fonksiyon.
+        """
+        try:
+            # 1. Ana Roster nesnesini veritabanından çek
+            roster = self.get_queryset().get(flight_id=pk) # type: ignore
+        except Roster.DoesNotExist:
+            # Eğer Roster bulunamazsa, None döndürerek hatayı önle
+            return None, None, None, None, None 
+
+        # 2. Gerekli değişkenleri tanımla (HATANIN ÇÖZÜLDÜĞÜ YER)
+        # 'roster' bulunduktan sonra 'flight' ve 'pilots' değişkenlerini tanımlıyoruz
+        
+        flight = roster.flight # type: ignore
+        
+        pilots = Pilot.objects.filter(rosterpilotassignment__roster=roster) # type: ignore
         
         # --- TAKLİT (MOCK) VERİ BAŞLANGIÇ ---
         
         # Sahte Kabin Ekibi verisi
-        cabin_crew_mock = [...] 
+        cabin_crew_mock = [
+            {'id': 'C101', 'name': 'Kabin Amiri (Mock)', 'attendant_type': 'chief'},
+            {'id': 'C102', 'name': 'Kabin Memuru (Mock)', 'attendant_type': 'regular'},
+        ]
         
-        # Sahte Yolcu verisi (Bu sefer koltukları 'None' olarak)
+        # Sahte Yolcu verisi (Koltukları 'None' olarak)
         passengers_mock_data = [
-            {'id': 'P101', 'name': 'Yolcu 1 (Mock)', 'seat_number': None, 'affiliated_ids': ['P102']},
-            {'id': 'P102', 'name': 'Yolcu 2 (Mock)', 'seat_number': None, 'affiliated_ids': ['P101']},
-            {'id': 'P103', 'name': 'Yolcu 3 (Mock)', 'seat_number': None, 'affiliated_ids': []},
+            {'id': 'P101', 'name': 'Yolcu 1 (İlişkili)', 'seat_number': None, 'affiliated_ids': ['P102'], 'seat_type': 'business'},
+            {'id': 'P102', 'name': 'Yolcu 2 (İlişkili)', 'seat_number': None, 'affiliated_ids': ['P101'], 'seat_type': 'business'},
+            {'id': 'P103', 'name': 'Yolcu 3 (Tekil)', 'seat_number': None, 'affiliated_ids': [], 'seat_type': 'economy'},
         ]
         
         # --- TAKLİT (MOCK) VERİ BİTİŞ ---
 
-        # 2. YENİ KOLTUK ATAMA MANTIĞINI ÇAĞIR
+        # 3. YENİ KOLTUK ATAMA MANTIĞINI ÇAĞIR
         seat_plan = flight.vehicle_type.seat_plan_json # type: ignore
         passengers_with_seats = assign_seats(seat_plan, passengers_mock_data)
 
-        # 3. Fonksiyonun geri kalanını 'passengers_with_seats' ile güncelle
+        # 4. Fonksiyonun geri kalanını 'passengers_with_seats' ile güncelle
         return roster, flight, pilots, cabin_crew_mock, passengers_with_seats # type: ignore
