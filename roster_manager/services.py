@@ -13,28 +13,52 @@ def _find_adjacent_seats(seat_list, count):
             return seat_list[i : i + count] # Örn: ["1A", "1B"]
     return None # Yan yana koltuk bulunamadı
 
+# roster_manager/services.py
+
+def _find_adjacent_seats(seat_list, count):
+    # ... (Bu yardımcı fonksiyon aynı kalıyor)
+    for i in range(len(seat_list) - (count - 1)):
+        adjacent = True 
+        if adjacent:
+            return seat_list[i : i + count] 
+    return None
+
 def assign_seats(seat_plan_json, passengers_data):
     """
-    Koltuk planını (JSON) ve koltuksuz yolcu listesini alır.
-    Yolcuları 'seat_type'  (business/economy) göre ayırır.
-    ÖNCE İLİŞKİLİ YOLCULARI[cite: 73, 74], sonra tekil yolcuları atar.
+    Koltuk planını (JSON) ve 'passengers_data' (sözlük listesi) alır.
+    0-2 YAŞ ARASI YOLCULARI FİLTRELER.
+    ÖNCE İLİŞKİLİ YOLCULARI, sonra tekil yolcuları atar.
     """
-    print("Gerçek koltuk planı ile koltuk atama servisi çalıştı...")
+    print("Gerçek koltuk planı ile koltuk atama servisi (BEBEK FİLTRELİ) çalıştı...")
     
-    # 1. Uçak planından tüm 'boş' koltukları oku
     try:
         available_business_seats = seat_plan_json.get("business_seats", [])
         available_economy_seats = seat_plan_json.get("economy_seats", [])
     except AttributeError:
-        # seat_plan_json düzgün bir JSON değilse (örn: None veya string)
         print("HATA: seat_plan_json geçersiz.")
-        return passengers_data # Atama yapmadan geri dön
+        return passengers_data 
 
-    passenger_map = {p['id']: p for p in passengers_data}
+    # --- YENİ MANTIK BAŞLANGICI ---
+    # 1. Yolcuları koltuk alabilecekler ve alamayacaklar (bebekler) olarak ayır
+    seat_eligible_passengers = []
+    infant_passengers = []
+    
+    for p_data in passengers_data:
+        # passengers_data, _get_roster_data'dan gelen bir sözlük listesidir
+        # Yaşı 2'den büyükse veya yaşı belirtilmemişse koltuk alabilir
+        if p_data.get('age', 99) > 2:
+            seat_eligible_passengers.append(p_data)
+        else:
+            infant_passengers.append(p_data)
+            
+    print(f"{len(infant_passengers)} bebek yolcu bulundu, koltuk atanmayacak.")
+    # --- YENİ MANTIK BİTİŞİ ---
+
+    passenger_map = {p['id']: p for p in seat_eligible_passengers} # Sadece koltuk alacakları haritala
     assigned_passenger_ids = set()
 
-    # 2. ALGORİTMA: Önce ilişkili yolcuları [cite: 73, 74] yerleştir
-    for passenger in passengers_data:
+    # 2. ALGORİTMA: Önce ilişkili yolcuları yerleştir (Sadece koltuk alacaklar arasında)
+    for passenger in seat_eligible_passengers:
         if passenger['id'] in assigned_passenger_ids or not passenger.get('affiliated_ids'):
             continue 
 
@@ -47,8 +71,7 @@ def assign_seats(seat_plan_json, passengers_data):
         if group_size <= 1:
             continue
 
-        # Grubun koltuk tipini belirle (ilk yolcuyu baz alıyoruz)
-        seat_type = passenger.get('seat_type', 'economy') # Varsayılan ekonomi
+        seat_type = passenger.get('seat_type', 'economy')
         target_seat_list = available_business_seats if seat_type == 'business' else available_economy_seats
         
         assigned_group_seats = _find_adjacent_seats(target_seat_list, group_size)
@@ -58,20 +81,20 @@ def assign_seats(seat_plan_json, passengers_data):
             for i, p_in_group in enumerate(group):
                 seat = assigned_group_seats[i]
                 p_in_group["seat_number"] = seat
-                target_seat_list.remove(seat) # Koltuğu listeden çıkar
+                target_seat_list.remove(seat)
                 assigned_passenger_ids.add(p_in_group['id'])
         else:
             print(f"{group_size} kişilik '{seat_type}' grup için yan yana koltuk BULUNAMADI.")
 
-    # 3. ALGORİTMA: Sonra tekil (veya yan yana atanamayan) yolcuları yerleştir
-    for passenger in passengers_data:
+    # 3. ALGORİTMA: Sonra tekil yolcuları yerleştir (Sadece koltuk alacaklar arasında)
+    for passenger in seat_eligible_passengers:
         if passenger['id'] not in assigned_passenger_ids and passenger.get("seat_number") is None:
             
             seat_type = passenger.get('seat_type', 'economy')
             target_seat_list = available_business_seats if seat_type == 'business' else available_economy_seats
 
             if target_seat_list:
-                assigned_seat = target_seat_list.pop(0) # Listenin başından ilk boş koltuğu al
+                assigned_seat = target_seat_list.pop(0) 
                 passenger["seat_number"] = assigned_seat
                 print(f"Tekil '{seat_type}' yolcu {passenger['id']} için koltuk {assigned_seat} atandı.")
             else:
@@ -79,4 +102,5 @@ def assign_seats(seat_plan_json, passengers_data):
             
             assigned_passenger_ids.add(passenger['id'])
 
-    return list(passenger_map.values()) # Güncellenmiş yolcu listesini döndür
+    # 4. Sonuç: Koltuk atanan yolcuları VE bebekleri birleştirip geri döndür
+    return list(passenger_map.values()) + infant_passengers

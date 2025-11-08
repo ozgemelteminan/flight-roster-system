@@ -31,76 +31,106 @@ class RosterViewSet(viewsets.ModelViewSet):
         except Flight.DoesNotExist:
             return Response({"error": "Uçuş bulunamadı"}, status=status.HTTP_404_NOT_FOUND)
 
-        # 1. Uçuş gereksinimlerini al
         vehicle = flight.vehicle_type
         distance = flight.distance_km
 
-        # 2. Pilotları Seç (Doğrudan Veritabanından)
-        senior_pilot = Pilot.objects.filter(
+        # --- 1. PİLOT SEÇİMİ (GELİŞMİŞ) ---
+        # Gerekli Pilotları bul (Kural: 1 Senior, 1 Junior, 0-2 Trainee) 
+        
+        # Uygun olan tüm pilotları bul
+        available_seniors = Pilot.objects.filter(
             seniority_level='senior',
             vehicle_restriction=vehicle,
             allowed_range_km__gte=distance
-        ).first() 
-        junior_pilot = Pilot.objects.filter(
+        )
+        available_juniors = Pilot.objects.filter(
             seniority_level='junior',
             vehicle_restriction=vehicle,
             allowed_range_km__gte=distance
-        ).first()
+        )
+        available_trainees = Pilot.objects.filter(
+            seniority_level='trainee',
+            vehicle_restriction=vehicle,
+            allowed_range_km__gte=distance
+        )
 
-        if not senior_pilot or not junior_pilot:
+        # "Greedy" (Açgözlü) seçim yap
+        selected_pilots = []
+        if available_seniors.exists():
+            selected_pilots.append(available_seniors.first()) # 1 Senior al
+        if available_juniors.exists():
+            selected_pilots.append(available_juniors.first()) # 1 Junior al
+        
+        # En fazla 2 Trainee al
+        trainees_to_add = available_trainees[:2] 
+        selected_pilots.extend(list(trainees_to_add))
+
+        # Ana kuralı kontrol et (En az 1 Senior ve 1 Junior olmalı)
+        if not (available_seniors.exists() and available_juniors.exists()):
             return Response(
-                {"error": "Bu kısıtlamalara uygun yeterli pilot bulunamadı."}, 
+                {"error": "Bu kısıtlamalara uygun (en az 1 Senior ve 1 Junior) pilot bulunamadı."}, 
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # 3. Kabin Ekibini Seç (DOĞRUDAN VERİTABANINDAN - DÜZELTİLMİŞ YER)
-        # requests.get() kullanmak yerine, ORM ile sorguluyoruz.
+        # --- 2. KABİN EKİBİ SEÇİMİ (GELİŞMİŞ) ---
+        # Kural: 1-4 Chief, 4-16 Regular, 0-2 Chef 
         
-        # [cite_start]'Chief' ara [cite: 60-61]
-        chiefs = CabinAttendant.objects.filter(
-            attendant_type='chief',
-            vehicle_restrictions=vehicle # Django ORM 'vehicle.id'yi anlar
+        available_chiefs = CabinAttendant.objects.filter(
+            attendant_type='chief', vehicle_restrictions=vehicle
         )
-        
-        # [cite_start]'Regular' ara [cite: 60-61]
-        regulars = CabinAttendant.objects.filter(
-            attendant_type='regular',
-            vehicle_restrictions=vehicle
+        available_regulars = CabinAttendant.objects.filter(
+            attendant_type='regular', vehicle_restrictions=vehicle
         )
-        
-        # Gerekli sayıda (örn: 1 Chief, 4 Regular) al
-        selected_chiefs = chiefs[:1]        
-        selected_regulars = regulars[:4]        
-        # (Şef seçimi şimdilik atlandı, sonradan eklenebilir)
-        
+        available_chefs = CabinAttendant.objects.filter(
+            attendant_type='chef', vehicle_restrictions=vehicle
+        )
+
+        # "Greedy" (Açgözlü) seçim yap
+        selected_chiefs = available_chiefs[:4]     # 4'e kadar al (ama en az 1 lazım)
+        selected_regulars = available_regulars[:16] # 16'ya kadar al (ama en az 4 lazım)
+        selected_chefs = available_chefs[:2]       # 2'ye kadar al (0 da olabilir)
+
+        # Ana kuralı kontrol et
         if len(selected_chiefs) < 1 or len(selected_regulars) < 4:
-            # EĞER HATA HÂLÂ BURADAYSA, ADMİN PANELİNDEKİ VERİLERİNİ
-            # (1 Chief, 4 Regular ve Araç Kısıtlamalarını) KONTROL ET!
             return Response(
-                {"error": "Bu kısıtlamalara uygun yeterli kabin ekibi bulunamadı."}, 
+                {"error": f"Bu kısıtlamalara uygun yeterli kabin ekibi bulunamadı (En az 1 Chief ve 4 Regular lazım). Bulunan: {len(selected_chiefs)} Chief, {len(selected_regulars)} Regular"}, 
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
-        # 4. Roster'ı ve atamaları veritabanına kaydet
-        try:
-            roster = Roster.objects.get(flight=flight)
-            created = False
-        except Roster.DoesNotExist:
-            roster = Roster.objects.create(flight=flight)
-            created = True     
 
+        all_selected_crew = list(selected_chiefs) + list(selected_regulars) + list(selected_chefs)
+
+        # --- 3. ŞEF MENÜ MANTIĞI --- 
+        menu_additions = []
+        if selected_chefs:
+            for chef in selected_chefs:
+                # Şefin tariflerini al
+                recipes = chef.recipes.all()
+                if recipes.exists():
+                    # Rastgele bir tarif seç (eğer varsa)
+                    random_recipe = recipes.order_by('?').first()
+                    menu_additions.append(random_recipe.recipe_name)
+        
+        print(f"Uçuşa eklenecek ekstra tarifler: {menu_additions}")
+
+        # --- 4. VERİTABANINA KAYDETME ---
+        roster, created = Roster.objects.get_or_create(flight=flight)
+        
         # Eski kayıtları temizle
         roster.assigned_pilots.all().delete() 
         roster.assigned_cabin.all().delete()
         
-        RosterPilotAssignment.objects.create(roster=roster, pilot=senior_pilot)
-        RosterPilotAssignment.objects.create(roster=roster, pilot=junior_pilot)
+        # Yeni pilotları kaydet
+        for pilot in selected_pilots:
+            RosterPilotAssignment.objects.create(roster=roster, pilot=pilot)
         
-        # Gerçek Cabin Attendant nesnelerini kaydet
-        all_selected_crew = list(selected_chiefs) + list(selected_regulars)
-        
+        # Yeni kabin ekibini kaydet
         for attendant in all_selected_crew:
             RosterCabinAssignment.objects.create(roster=roster, attendant=attendant)
+            
+        # (Opsiyonel) Roster'ın JSON'una menü eklemelerini kaydet
+        if menu_additions:
+            roster.roster_json_export = {"menu_additions": menu_additions}
+            roster.save()
 
         # --- İŞ MANTIĞI BİTİŞ ---
 
