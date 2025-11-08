@@ -4,7 +4,8 @@ from flight_api.models import Flight
 from crew_api.models import Pilot
 # (Arkadaşının app'lerinden de import etmen gerekecek)
 # from passenger_api.models import Passenger
-# from cabin_crew_api.models import CabinAttendant
+from cabin_crew_api.models import CabinAttendant
+from passenger_api.models import Passenger
 
 # Ana Roster Kaydı
 class Roster(models.Model):
@@ -26,10 +27,22 @@ class RosterPilotAssignment(models.Model):
         # Bir pilot bir roster'a sadece bir kez eklenebilir
         unique_together = ('roster', 'pilot')
 
-# (Arkadaşın modellerini bitirdiğinde eklenecekler)
-# class RosterCabinAssignment(models.Model):
-#     roster = models.ForeignKey(Roster, on_delete=models.CASCADE, related_name="assigned_cabin")
-#     attendant = models.ForeignKey(CabinAttendant, on_delete=models.CASCADE)
+class RosterCabinAssignment(models.Model):
+    roster = models.ForeignKey(Roster, on_delete=models.CASCADE, related_name="assigned_cabin")
+    attendant = models.ForeignKey(CabinAttendant, on_delete=models.CASCADE)
+
+    class Meta:
+        # Bir ekip üyesi bir roster'a sadece bir kez eklenebilir
+        unique_together = ('roster', 'attendant')
+
+class RosterPassenger(models.Model):
+    roster = models.ForeignKey(Roster, on_delete=models.CASCADE, related_name="assigned_passengers")
+    passenger = models.ForeignKey(Passenger, on_delete=models.CASCADE)
+    # Koltuk atama servisi tarafından atanan koltuğu burada saklayacağız
+    assigned_seat = models.CharField(max_length=4, null=True, blank=True)
+
+    class Meta:
+        unique_together = ('roster', 'passenger')
 
 # class RosterPassenger(models.Model):
 #     roster = models.ForeignKey(Roster, on_delete=models.CASCADE, related_name="assigned_passengers")

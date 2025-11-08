@@ -31,6 +31,8 @@ from common_api.views import (
 from flight_api.views import FlightViewSet
 from crew_api.views import PilotViewSet
 from roster_manager.views import RosterViewSet
+from cabin_crew_api.views import CabinAttendantViewSet
+from passenger_api.views import PassengerViewSet
 
 # 1. Ana router
 router = DefaultRouter()
@@ -45,6 +47,8 @@ router.register(r'airlines', AirlineViewSet)
 router.register(r'flights', FlightViewSet)
 router.register(r'pilots', PilotViewSet)
 router.register(r'rosters', RosterViewSet)
+router.register(r'cabin-crew', CabinAttendantViewSet)
+router.register(r'passengers', PassengerViewSet)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
