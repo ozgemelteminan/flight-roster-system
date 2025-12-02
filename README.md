@@ -33,6 +33,28 @@ The system consists of **six main microservices**, each responsible for a specif
 
 ---
 
+## 📂 Directory Structure
+```
+.
+├── docker-compose.yml
+├── requirements.txt
+├── seed_excel.py
+├── veri.xlsx
+├── services/
+│   ├── auth/
+│   ├── cabin_service/
+│   ├── flight_info_service/
+│   ├── main_system/
+│   ├── passenger_service/
+│   └── pilot_service/
+└── utils/
+    ├── roster_utils.py
+    └── storage_adapter.py
+```
+
+---
+
+
 ## 🛠 Technology Stack
 - **Language:** Python 3.11
 - **Framework:** FastAPI (high‑performance async web framework)
@@ -318,51 +340,6 @@ Complete example for auto-assignment:
   ],
   "seat_map": ["1A", "1B", "1C", "1D", "2A", "2B", "2C", "2D", "3A", "3B"]
 }
-```
 
----
 
-## 🧠 Algorithm Logic
-### **Pilot Selection**
-- Must match aircraft type
-- Must meet flight range
-- Crew must contain:
-  - At least **1 Senior**
-  - At least **1 Junior**
-  - Max **2 Trainees**
-
-### **Cabin Crew Selection**
-- Certifications must match aircraft type
-- Crew composition:
-  - 1–4 Chiefs/Seniors
-  - 4–16 Regular/Juniors
-  - 0–2 Chefs (optional)
-
-### **Passenger Seat Assignment**
-- Groups detected via `affiliated_ids`
-- Groups seated in consecutive seat blocks
-- Infants do not occupy seats
-
----
-
-## 📂 Directory Structure
-```
-.
-├── docker-compose.yml
-├── requirements.txt
-├── seed_excel.py
-├── veri.xlsx
-├── services/
-│   ├── auth/
-│   ├── cabin_service/
-│   ├── flight_info_service/
-│   ├── main_system/
-│   ├── passenger_service/
-│   └── pilot_service/
-└── utils/
-    ├── roster_utils.py
-    └── storage_adapter.py
-```
-
----
 
