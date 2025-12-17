@@ -1,4 +1,4 @@
-from django.db import transaction # <-- BU SATIRI EKLEMEYİ UNUTMAYIN
+from django.db import transaction 
 from django.shortcuts import render
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
@@ -19,7 +19,6 @@ from .serializers import (
     ExtendedViewSerializer, 
     PlaneViewSerializer
 )
-# Pilot ve Kabin Serializerlarını manuel import ediyoruz (Extended View için)
 from crew_api.serializers import PilotSerializer
 from cabin_crew_api.serializers import CabinAttendantSerializer
 
@@ -131,7 +130,6 @@ class RosterViewSet(viewsets.ModelViewSet):
         read_serializer = self.get_serializer(roster)
         return Response(read_serializer.data, status=status.HTTP_201_CREATED)
 
-    # --- YENİ EKLENEN: PERSONEL DEĞİŞTİRME ---
     @action(detail=False, methods=['post'], url_path='replace-crew')
     def replace_crew(self, request):
         """
@@ -144,8 +142,6 @@ class RosterViewSet(viewsets.ModelViewSet):
         role = request.data.get('role')
 
         try:
-            # Tüm işlemi bir transaction içine alıyoruz.
-            # Eğer hata çıkarsa veritabanı eski haline döner (Rollback).
             with transaction.atomic():
                 
                 try:
@@ -166,7 +162,6 @@ class RosterViewSet(viewsets.ModelViewSet):
                     old_assignment.delete()
                     
                     # 3. YENİYİ EKLE
-                    # Eğer pilot ID yanlışsa get_object_or_404 hata fırlatır ve transaction geri alınır.
                     new_pilot = get_object_or_404(Pilot, pilot_id=new_id)
                     RosterPilotAssignment.objects.create(roster=roster, pilot=new_pilot)
                     
@@ -192,20 +187,16 @@ class RosterViewSet(viewsets.ModelViewSet):
                 return Response({"status": "success", "message": "Personel başarıyla değiştirildi."})
 
         except Exception as e:
-            # Beklenmedik bir hata olursa (500'ü yakala ve 400 dön)
             return Response({"error": f"İşlem başarısız: {str(e)}"}, status=400)
         
     # --- YARDIMCI FONKSİYON: VERİ ÇEKME ---
     def _get_roster_data(self, pk=None):
         try:
-            # pk burada flight_number (string) olarak geliyor (örn: TK1923)
-            # Bu yüzden flight__flight_number ile arıyoruz
             roster = self.get_queryset().get(flight__flight_number=pk)
         except Roster.DoesNotExist:
             return None, None, None, None, None
 
         flight = roster.flight
-        # İlişkili tablolardan verileri çekiyoruz
         pilots = Pilot.objects.filter(rosterpilotassignment__roster=roster)
         cabin_crew = CabinAttendant.objects.filter(rostercabinassignment__roster=roster)
         passengers_from_db = Passenger.objects.filter(flight=flight)
@@ -217,7 +208,6 @@ class RosterViewSet(viewsets.ModelViewSet):
                 'name': p.name,
                 'seat_number': p.seat_number,
                 'seat_type': p.seat_type,
-                # affiliated_passengers ManyToMany olduğu için all() kullanıyoruz
                 'affiliated_ids': list(p.affiliated_passengers.all().values_list('passenger_id', flat=True)) 
             })
 
@@ -225,7 +215,6 @@ class RosterViewSet(viewsets.ModelViewSet):
         seat_plan = flight.vehicle_type.seat_plan_json
         passengers_with_seats = assign_seats(seat_plan, passengers_data)
         
-        # Atanan koltukları DB'ye geri yaz (Opsiyonel ama iyi olur)
         for p_data in passengers_with_seats:
             if p_data.get('seat_number'):
                 Passenger.objects.filter(passenger_id=p_data['id']).update(seat_number=p_data['seat_number'])
@@ -264,11 +253,11 @@ class RosterViewSet(viewsets.ModelViewSet):
                 'name': p_data['name'],
                 'seat_number': p_data['seat_number'],
                 'seat_type': p_data.get('seat_type', 'economy'),
-                'age': 30 # DB'den yaş çekilebilir
+                'age': 30 
             })
 
         data = {
-            "flight_number": flight.flight_number, # Frontend için eklendi
+            "flight_number": flight.flight_number, 
             "flight_crew": PilotSerializer(pilots, many=True).data,
             "cabin_crew": CabinAttendantSerializer(cabin_crew, many=True).data,
             "passengers": passengers_serialized,

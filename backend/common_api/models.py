@@ -1,6 +1,6 @@
 from django.db import models
 
-# Havayolu Şirketleri (Ortak uçuşlar için) [cite: 42]
+# Havayolu Şirketleri
 class Airline(models.Model):
     company_name = models.CharField(max_length=100, unique=True)
     # AANNNN formatının ilk 2 harfi
@@ -9,7 +9,7 @@ class Airline(models.Model):
     def __str__(self):
         return self.company_name
 
-# Havalimanları [cite: 36, 37]
+# Havalimanları 
 class Airport(models.Model):
     code = models.CharField(max_length=3, primary_key=True) # AAA formatı
     name = models.CharField(max_length=255)
@@ -19,10 +19,9 @@ class Airport(models.Model):
     def __str__(self):
         return f"{self.name} ({self.code})"
 
-# Uçak Tipleri (EN KRİTİK ORTAK TABLO) [cite: 38-41]
+# Uçak Tipleri 
 class VehicleType(models.Model):
-    type_name = models.CharField(max_length=100, unique=True) # Örn: "Boeing 737"
-    # Koltuk planını ve menüyü JSON olarak saklayabiliriz
+    type_name = models.CharField(max_length=100, unique=True) 
     seat_plan_json = models.JSONField(help_text="Koltuk planı JSON formatında")
     max_passengers = models.PositiveIntegerField()
     standard_menu_json = models.JSONField(help_text="Standart menü JSON")
@@ -30,10 +29,10 @@ class VehicleType(models.Model):
     def __str__(self):
         return self.type_name
 
-# Diller (Pilot ve Kabin Ekibi için ortak) [cite: 49, 59]
+# Diller 
 class Language(models.Model):
-    name = models.CharField(max_length=50, unique=True) # Örn: "İngilizce"
-    code = models.CharField(max_length=5, unique=True) # Örn: "en"
+    name = models.CharField(max_length=50, unique=True) 
+    code = models.CharField(max_length=5, unique=True) 
 
     def __str__(self):
         return self.name

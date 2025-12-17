@@ -8,6 +8,5 @@ class PassengerViewSet(viewsets.ModelViewSet):
     queryset = Passenger.objects.all()
     serializer_class = PassengerSerializer
     
-    # "Ana Sistem"in yolcuları çekebilmesi için filtreleme ekleyelim
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['flight', 'seat_type', 'seat_number']

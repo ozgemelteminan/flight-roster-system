@@ -6,7 +6,6 @@ from flight_api.models import Flight
 from crew_api.models import Pilot
 
 class RosterPilotAssignmentSerializer(serializers.ModelSerializer):
-    # 'pilot' alanını sadece ID olarak değil, tüm Pilot detaylarıyla göster
     pilot = PilotSerializer(read_only=True) 
 
     class Meta:
@@ -30,22 +29,17 @@ class RosterSerializer(serializers.ModelSerializer):
         fields = ['flight', 'created_at', 'assigned_pilots','assigned_cabin', 'flight_number']
         read_only_fields = ['flight', 'created_at', 'assigned_pilots', 'assigned_cabin']
 
-# 1. TABULAR VIEW İÇİN 
-# (Tip, İsim ve ID bilgisi)
+# 1. TABULAR VIEW 
 class TabularViewSerializer(serializers.Serializer):
     person_type = serializers.CharField()
     person_id = serializers.CharField()
     name = serializers.CharField()
 
-# 2. EXTENDED VIEW İÇİN 
-# (Ayrı ayrı 3 tablo için)
+# 2. EXTENDED VIEW 
 class ExtendedViewSerializer(serializers.Serializer):
     flight_crew = PilotSerializer(many=True)
-    # (Arkadaşının API'leri bitince bunlar eklenecek)
-    # cabin_crew = CabinCrewSerializer(many=True) 
-    # passengers = PassengerSerializer(many=True)
-    
-# 3. PLANE VIEW İÇİN 
+
+# 3. PLANE VIEW  
 class PlaneViewSeatSerializer(serializers.Serializer):
     seat_number = serializers.CharField()
     person_type = serializers.CharField()

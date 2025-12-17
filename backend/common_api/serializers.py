@@ -24,16 +24,13 @@ class AirlineSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    # Şifre alanı sadece yazılabilir olsun (okunamasın)
     password = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
-        # Frontend'den gelecek alanlar
         fields = ('username', 'password', 'first_name', 'last_name', 'email')
 
     def create(self, validated_data):
-        # Kullanıcıyı güvenli bir şekilde (şifreyi hashleyerek) oluştur
         user = User.objects.create_user(
             username=validated_data['username'],
             password=validated_data['password'],

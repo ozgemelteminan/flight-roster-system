@@ -136,11 +136,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        # Varsayılan kimlik doğrulama yöntemi olarak JWT'yi kullan
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
-        # Varsayılan olarak tüm API'lerin giriş yapılmasını zorunlu kıl
         'rest_framework.permissions.IsAuthenticated',
     ),
 }

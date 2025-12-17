@@ -7,7 +7,6 @@ class DishRecipeSerializer(serializers.ModelSerializer):
         fields = ['recipe_name'] # Sadece tarifi göster, şef ID'sini göstermeye gerek yok
 
 class CabinAttendantSerializer(serializers.ModelSerializer):
-    # 'recipes' alanını, şefe bağlı tarifleri gösterecek şekilde ayarla
     recipes = DishRecipeSerializer(many=True, read_only=True)
     
     class Meta:

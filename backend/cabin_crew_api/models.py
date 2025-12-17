@@ -7,21 +7,21 @@ class CabinAttendant(models.Model):
         ('regular', 'Regular (Memur)'),
         ('chef', 'Chef (Aşçı)'),
     ]
-    # [cite: 58] Benzersiz ID
+    #Benzersiz ID
     attendant_id = models.CharField(max_length=10, primary_key=True)
-    # [cite: 59] Temel bilgiler
+    #Temel bilgiler
     name = models.CharField(max_length=100)
     age = models.PositiveIntegerField()
     gender = models.CharField(max_length=10, null=True, blank=True)
     nationality = models.CharField(max_length=50)
     
-    # [cite: 60] Tip (Chief, Regular, Chef)
+    # Tip (Chief, Regular, Chef)
     attendant_type = models.CharField(max_length=10, choices=ATTENDANT_TYPES)
     
-    #  Araç kısıtlaması (BİRDEN FAZLA olabilir -> ManyToMany)
+    #  Araç kısıtlaması 
     vehicle_restrictions = models.ManyToManyField(VehicleType, blank=True)
     
-    # [cite: 59] Bilinen diller
+    # Bilinen diller
     languages = models.ManyToManyField(Language, blank=True)
 
     def __str__(self):
